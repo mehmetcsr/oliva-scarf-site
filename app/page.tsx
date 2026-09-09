@@ -30,6 +30,10 @@ export default function Home() {
   const [paymentState, setPaymentState] = useState<'idle'|'processing'|'success'|'error'>('idle');
   const [cardNumber, setCardNumber] = useState('');
   const [activeCategory, setActiveCategory] = useState('Tümü');
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [accountMode, setAccountMode] = useState<'login'|'register'>('login');
+  const [accountName, setAccountName] = useState('');
+  const [accountMessage, setAccountMessage] = useState('');
   const totalCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = useMemo(() => cart.reduce((sum, item) => sum + item.price * item.quantity, 0), [cart]);
   const visibleProducts = activeCategory === 'Tümü' ? catalog : catalog.filter(product => product.category === activeCategory);
@@ -47,6 +51,13 @@ export default function Home() {
     window.setTimeout(() => setPaymentState(cardNumber.replace(/\s/g, '').endsWith('0000') ? 'error' : 'success'), 950);
   };
   const closeCheckout = () => { setCheckout(false); setPaymentState('idle'); };
+  const submitAccount = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const name = String(data.get('name') || data.get('email') || 'Oliva Üyesi').split('@')[0];
+    localStorage.setItem('oliva-account', JSON.stringify({name, email:data.get('email')}));
+    setAccountName(name); setAccountMessage(accountMode === 'register' ? 'Hesabınız başarıyla oluşturuldu.' : 'Hesabınıza giriş yaptınız.');
+  };
 
   return (
     <main>
@@ -55,7 +66,7 @@ export default function Home() {
         <button className="menu" aria-label="Menüyü aç" onClick={() => setMenuOpen(true)}>☰</button>
         <nav className="nav-left" aria-label="Ana menü"><a href="#koleksiyon">Koleksiyon</a><a href="#hikaye">Hikâyemiz</a></nav>
         <a href="#" className="wordmark" aria-label="Oliva Scarf ana sayfa"><span>OLIVA</span><small>SCARF</small></a>
-        <nav className="nav-right" aria-label="Kullanıcı menüsü"><a href="#koleksiyon">ARA</a><button>HESAP</button><button onClick={() => setCartOpen(true)}>SEPET ({totalCount})</button></nav>
+        <nav className="nav-right" aria-label="Kullanıcı menüsü"><a href="#koleksiyon">ARA</a><button onClick={() => {setAccountOpen(true);setAccountMessage('')}}>{accountName ? accountName.toLocaleUpperCase('tr') : 'HESAP'}</button><button onClick={() => setCartOpen(true)}>SEPET ({totalCount})</button></nav>
         <button className="mobile-cart" onClick={() => setCartOpen(true)}>SEPET ({totalCount})</button>
       </header>
 
@@ -111,13 +122,19 @@ export default function Home() {
       <section className="newsletter"><div><p className="eyebrow">OLIVA’DAN HABERLER</p><h2>Yeni koleksiyonları ilk siz keşfedin.</h2></div><form onSubmit={e => e.preventDefault()}><label htmlFor="email">E-posta adresiniz</label><input id="email" type="email" placeholder="ornek@email.com" required/><button>→</button></form></section>
       <footer><a href="#" className="footer-mark">OLIVA <small>SCARF</small></a><div><h4>KEŞFET</h4><a href="#koleksiyon">Yeni Gelenler</a><a href="#koleksiyon">Eşarplar</a><a href="#koleksiyon">Şallar</a></div><div><h4>YARDIM</h4><a href="#">Teslimat & İade</a><a href="#">Bakım Rehberi</a><a href="#">İletişim</a></div><div><h4>BİZİ TAKİP EDİN</h4><a href="#">Instagram</a><a href="#">Pinterest</a><a href="#">TikTok</a></div><p>© 2026 OLIVA SCARF</p></footer>
 
-      <div className={`overlay ${cartOpen || menuOpen ? 'show' : ''}`} onClick={() => {setCartOpen(false);setMenuOpen(false)}} />
+      <div className={`overlay ${cartOpen || menuOpen || accountOpen ? 'show' : ''}`} onClick={() => {setCartOpen(false);setMenuOpen(false);setAccountOpen(false)}} />
       <aside className={`drawer cart-drawer ${cartOpen ? 'open' : ''}`} aria-hidden={!cartOpen}>
         <div className="drawer-head"><div><p className="eyebrow">SEÇİMLERİNİZ</p><h2>Sepet ({totalCount})</h2></div><button onClick={() => setCartOpen(false)} aria-label="Sepeti kapat">×</button></div>
         <div className="cart-items">{cart.length === 0 ? <div className="empty"><p>Sepetiniz henüz boş.</p><button onClick={() => setCartOpen(false)}>KOLEKSİYONU KEŞFET</button></div> : cart.map(item => <div className="cart-item" key={item.id}><div className="cart-thumb" style={{backgroundPosition:item.position, backgroundColor:item.tint, backgroundBlendMode:'multiply'}}/><div><h3>{item.name}</h3><p>{item.material}</p><div className="qty"><button onClick={() => changeQuantity(item.id,-1)}>−</button><span>{item.quantity}</span><button onClick={() => changeQuantity(item.id,1)}>+</button></div></div><strong>{money(item.price*item.quantity)}</strong></div>)}</div>
         {cart.length > 0 && <div className="cart-summary"><div><span>Ara toplam</span><strong>{money(subtotal)}</strong></div><p>Kargo, ödeme adımında hesaplanır.</p><button className="checkout-btn" onClick={() => {setCartOpen(false);setCheckout(true)}}>ÖDEMEYE GEÇ →</button><small>Bu bir demo mağazadır. Gerçek ödeme alınmaz.</small></div>}
       </aside>
       <aside className={`drawer menu-drawer ${menuOpen ? 'open' : ''}`} aria-hidden={!menuOpen}><button className="menu-close" onClick={() => setMenuOpen(false)}>×</button><a onClick={()=>setMenuOpen(false)} href="#koleksiyon">Yeni Gelenler</a><a onClick={()=>setMenuOpen(false)} href="#koleksiyon">Eşarplar</a><a onClick={()=>setMenuOpen(false)} href="#koleksiyon">Şallar</a><a onClick={()=>setMenuOpen(false)} href="#hikaye">Hikâyemiz</a></aside>
+
+      {accountOpen && <section className="account-modal" role="dialog" aria-modal="true" aria-label="Oliva hesabı">
+        <button className="account-close" onClick={()=>setAccountOpen(false)} aria-label="Hesap penceresini kapat">×</button>
+        <a className="account-logo">OLIVA <small>SCARF</small></a>
+        {accountMessage ? <div className="account-success"><span>✓</span><h2>Hoş geldiniz, {accountName}.</h2><p>{accountMessage}</p><button onClick={()=>setAccountOpen(false)}>ALIŞVERİŞE DEVAM ET</button></div> : <><div className="account-tabs"><button className={accountMode==='login'?'active':''} onClick={()=>setAccountMode('login')}>GİRİŞ YAP</button><button className={accountMode==='register'?'active':''} onClick={()=>setAccountMode('register')}>HESAP OLUŞTUR</button></div><div className="account-copy"><p className="eyebrow">OLIVA DÜNYASINA KATILIN</p><h2>{accountMode==='login'?'Tekrar hoş geldiniz.':'Zarafet yolculuğunuz burada başlar.'}</h2><p>Siparişlerinizi takip edin, favorilerinizi kaydedin ve yeni koleksiyonları ilk siz keşfedin.</p></div><form onSubmit={submitAccount}>{accountMode==='register'&&<div className="form-row"><label>Ad<input name="name" required placeholder="Adınız"/></label><label>Soyad<input name="surname" required placeholder="Soyadınız"/></label></div>}<label>E-posta adresi<input name="email" type="email" required placeholder="ornek@email.com"/></label><label>Şifre<input name="password" type="password" minLength={6} required placeholder="En az 6 karakter"/></label>{accountMode==='register'&&<label className="account-check"><input type="checkbox" required/><span>Kampanyalardan ve yeni koleksiyonlardan haberdar olmak istiyorum.</span></label>}<button className="account-submit">{accountMode==='login'?'GİRİŞ YAP →':'HESABIMI OLUŞTUR →'}</button><small>Bu demo hesap bilgileri yalnızca bu tarayıcıda saklanır.</small></form></>}
+      </section>}
 
       {checkout && <div className="checkout-modal" role="dialog" aria-modal="true" aria-label="Demo ödeme">
         <button className="checkout-close" onClick={closeCheckout} aria-label="Ödemeyi kapat">×</button>
