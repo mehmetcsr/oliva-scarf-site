@@ -3,11 +3,21 @@
 import { FormEvent, useMemo, useState } from 'react';
 
 const catalog = [
-  { id: 1, name: 'Olive Garden İpek Eşarp', price: 1290, material: '%100 Twill İpek · 90×90 cm', position: '0% 0%', tag: 'YENİ' },
-  { id: 2, name: 'Terra Geometri Eşarp', price: 1190, material: 'Premium Viskon · 90×90 cm', position: '100% 0%', tag: 'YENİ' },
-  { id: 3, name: 'Sage Ink İpek Eşarp', price: 1290, material: '%100 Twill İpek · 90×90 cm', position: '0% 100%', tag: 'ÇOK SATAN' },
-  { id: 4, name: 'Blush Bloom Eşarp', price: 1190, material: 'Premium Viskon · 90×90 cm', position: '100% 100%', tag: 'ÇOK SATAN' },
+  { id: 1, name: 'Olive Garden İpek Eşarp', price: 1290, material: '%100 Twill İpek · 90×90 cm', category: 'İpek Eşarp', position: '0% 0%', tint: '#fffaf0', tag: 'YENİ', colors: ['#596044','#e8dfce','#1e211b'] },
+  { id: 2, name: 'Terra Geometri Eşarp', price: 1190, material: 'Premium Viskon · 90×90 cm', category: 'Desenli', position: '100% 0%', tint: '#f6eee4', tag: 'YENİ', colors: ['#9b806b','#ddd1c0','#694d41'] },
+  { id: 3, name: 'Sage Ink İpek Eşarp', price: 1290, material: '%100 Twill İpek · 90×90 cm', category: 'İpek Eşarp', position: '0% 100%', tint: '#eef0e7', tag: 'ÇOK SATAN', colors: ['#252622','#858b72','#d9d5c8'] },
+  { id: 4, name: 'Blush Bloom Eşarp', price: 1190, material: 'Premium Viskon · 90×90 cm', category: 'Desenli', position: '100% 100%', tint: '#fff3f0', tag: 'ÇOK SATAN', colors: ['#b77c77','#ead6cc','#7e5d59'] },
+  { id: 5, name: 'Marea Modal Şal', price: 690, material: 'Soft Modal · 75×190 cm', category: 'Modal Şal', position: '100% 0%', tint: '#e9ede6', tag: 'YENİ', colors: ['#73806a','#b8bda9','#e7e2d6'] },
+  { id: 6, name: 'Dune Modal Şal', price: 690, material: 'Soft Modal · 75×190 cm', category: 'Modal Şal', position: '0% 0%', tint: '#eadccc', tag: 'YENİ', colors: ['#b09a80','#dacbb9','#776655'] },
+  { id: 7, name: 'Noir Line İpek Eşarp', price: 1390, material: '%100 Twill İpek · 90×90 cm', category: 'İpek Eşarp', position: '0% 100%', tint: '#ddd9d0', tag: 'SINIRLI', colors: ['#20211f','#766f63','#ece8de'] },
+  { id: 8, name: 'Rose Atelier Eşarp', price: 1090, material: 'Premium Viskon · 90×90 cm', category: 'Desenli', position: '100% 100%', tint: '#ecd9d2', tag: 'YENİ', colors: ['#b97978','#d7a7a0','#f2e6dd'] },
+  { id: 9, name: 'Moss Bambu Şal', price: 590, material: 'Bambu Pamuk · 80×190 cm', category: 'Bambu Şal', position: '0% 0%', tint: '#d8dfcf', tag: 'ÇOK SATAN', colors: ['#687157','#a2a98d','#dce0d3'] },
+  { id: 10, name: 'Sand Bambu Şal', price: 590, material: 'Bambu Pamuk · 80×190 cm', category: 'Bambu Şal', position: '100% 0%', tint: '#e8dac5', tag: 'YENİ', colors: ['#c5ad8f','#8d745e','#e9decf'] },
+  { id: 11, name: 'Midnight Botanica Eşarp', price: 1290, material: '%100 Twill İpek · 90×90 cm', category: 'Desenli', position: '0% 100%', tint: '#cbd2cf', tag: 'SINIRLI', colors: ['#20272a','#53615b','#c2c8bd'] },
+  { id: 12, name: 'Ivory Whisper Şal', price: 790, material: 'İpek Modal · 75×190 cm', category: 'Modal Şal', position: '100% 100%', tint: '#f4eadf', tag: 'YENİ', colors: ['#e8ddcc','#c6b7a3','#9e8f7c'] },
 ];
+
+const categories = ['Tümü', 'İpek Eşarp', 'Modal Şal', 'Bambu Şal', 'Desenli'];
 
 type CartItem = (typeof catalog)[number] & { quantity: number };
 const money = (value: number) => `${value.toLocaleString('tr-TR')} TL`;
@@ -19,8 +29,10 @@ export default function Home() {
   const [checkout, setCheckout] = useState(false);
   const [paymentState, setPaymentState] = useState<'idle'|'processing'|'success'|'error'>('idle');
   const [cardNumber, setCardNumber] = useState('');
+  const [activeCategory, setActiveCategory] = useState('Tümü');
   const totalCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = useMemo(() => cart.reduce((sum, item) => sum + item.price * item.quantity, 0), [cart]);
+  const visibleProducts = activeCategory === 'Tümü' ? catalog : catalog.filter(product => product.category === activeCategory);
 
   const addToCart = (product: (typeof catalog)[number]) => {
     setCart(items => {
@@ -64,14 +76,21 @@ export default function Home() {
         <p className="intro-text">Kusursuz bir görünümün en sade hâli. Modern desenler, yumuşak dokular ve Oliva’nın zamansız renkleri.</p>
       </section>
 
+      <div className="catalog-toolbar">
+        <div className="category-tabs" role="tablist" aria-label="Ürün kategorileri">
+          {categories.map(category => <button role="tab" aria-selected={activeCategory === category} className={activeCategory === category ? 'active' : ''} key={category} onClick={() => setActiveCategory(category)}>{category}</button>)}
+        </div>
+        <span>{visibleProducts.length} ÜRÜN</span>
+      </div>
+
       <section className="products" aria-label="Yeni sezon ürünleri">
-        {catalog.map(product => (
+        {visibleProducts.map(product => (
           <article className="product" key={product.name}>
-            <div className="product-img" style={{backgroundPosition: product.position}}>
+            <div className="product-img" style={{backgroundPosition: product.position, backgroundColor: product.tint, backgroundBlendMode: 'multiply'}}>
               <span>{product.tag}</span><button className="heart" aria-label={`${product.name} ürününü favorilere ekle`}>♡</button>
               <button className="add" onClick={() => addToCart(product)}>SEPETE EKLE</button>
             </div>
-            <div className="product-meta"><div><h3>{product.name}</h3><p>{product.material}</p></div><strong>{money(product.price)}</strong></div>
+            <div className="product-meta"><div><h3>{product.name}</h3><p>{product.material}</p><div className="swatches" aria-label="Renk seçenekleri">{product.colors.map(color => <i key={color} style={{background: color}} />)}<small>+{product.colors.length + 2}</small></div></div><strong>{money(product.price)}</strong></div>
           </article>
         ))}
       </section>
@@ -95,14 +114,14 @@ export default function Home() {
       <div className={`overlay ${cartOpen || menuOpen ? 'show' : ''}`} onClick={() => {setCartOpen(false);setMenuOpen(false)}} />
       <aside className={`drawer cart-drawer ${cartOpen ? 'open' : ''}`} aria-hidden={!cartOpen}>
         <div className="drawer-head"><div><p className="eyebrow">SEÇİMLERİNİZ</p><h2>Sepet ({totalCount})</h2></div><button onClick={() => setCartOpen(false)} aria-label="Sepeti kapat">×</button></div>
-        <div className="cart-items">{cart.length === 0 ? <div className="empty"><p>Sepetiniz henüz boş.</p><button onClick={() => setCartOpen(false)}>KOLEKSİYONU KEŞFET</button></div> : cart.map(item => <div className="cart-item" key={item.id}><div className="cart-thumb" style={{backgroundPosition:item.position}}/><div><h3>{item.name}</h3><p>{item.material}</p><div className="qty"><button onClick={() => changeQuantity(item.id,-1)}>−</button><span>{item.quantity}</span><button onClick={() => changeQuantity(item.id,1)}>+</button></div></div><strong>{money(item.price*item.quantity)}</strong></div>)}</div>
+        <div className="cart-items">{cart.length === 0 ? <div className="empty"><p>Sepetiniz henüz boş.</p><button onClick={() => setCartOpen(false)}>KOLEKSİYONU KEŞFET</button></div> : cart.map(item => <div className="cart-item" key={item.id}><div className="cart-thumb" style={{backgroundPosition:item.position, backgroundColor:item.tint, backgroundBlendMode:'multiply'}}/><div><h3>{item.name}</h3><p>{item.material}</p><div className="qty"><button onClick={() => changeQuantity(item.id,-1)}>−</button><span>{item.quantity}</span><button onClick={() => changeQuantity(item.id,1)}>+</button></div></div><strong>{money(item.price*item.quantity)}</strong></div>)}</div>
         {cart.length > 0 && <div className="cart-summary"><div><span>Ara toplam</span><strong>{money(subtotal)}</strong></div><p>Kargo, ödeme adımında hesaplanır.</p><button className="checkout-btn" onClick={() => {setCartOpen(false);setCheckout(true)}}>ÖDEMEYE GEÇ →</button><small>Bu bir demo mağazadır. Gerçek ödeme alınmaz.</small></div>}
       </aside>
       <aside className={`drawer menu-drawer ${menuOpen ? 'open' : ''}`} aria-hidden={!menuOpen}><button className="menu-close" onClick={() => setMenuOpen(false)}>×</button><a onClick={()=>setMenuOpen(false)} href="#koleksiyon">Yeni Gelenler</a><a onClick={()=>setMenuOpen(false)} href="#koleksiyon">Eşarplar</a><a onClick={()=>setMenuOpen(false)} href="#koleksiyon">Şallar</a><a onClick={()=>setMenuOpen(false)} href="#hikaye">Hikâyemiz</a></aside>
 
       {checkout && <div className="checkout-modal" role="dialog" aria-modal="true" aria-label="Demo ödeme">
         <button className="checkout-close" onClick={closeCheckout} aria-label="Ödemeyi kapat">×</button>
-        {paymentState === 'success' ? <div className="result"><span>✓</span><p className="eyebrow">SİPARİŞİNİZ ALINDI</p><h2>Teşekkürler.</h2><p>OLV-{Math.floor(100000+Math.random()*899999)} numaralı demo siparişiniz başarıyla oluşturuldu.</p><button onClick={() => {setCart([]);closeCheckout()}}>ALIŞVERİŞE DÖN</button></div> : <div className="checkout-grid"><section><a className="checkout-logo">OLIVA <small>SCARF</small></a><p className="demo-note">DEMO ÖDEME · GERÇEK TAHSİLAT YAPILMAZ</p><form onSubmit={pay}><h2>Teslimat bilgileri</h2><div className="form-row"><label>Ad<input required placeholder="Adınız"/></label><label>Soyad<input required placeholder="Soyadınız"/></label></div><label>E-posta<input type="email" required placeholder="ornek@email.com"/></label><label>Adres<textarea required placeholder="Teslimat adresiniz"/></label><h2>Ödeme</h2><label>Kart üzerindeki isim<input required placeholder="AD SOYAD"/></label><label>Kart numarası<input required inputMode="numeric" maxLength={19} value={cardNumber} onChange={e=>setCardNumber(e.target.value.replace(/\D/g,'').replace(/(.{4})/g,'$1 ').trim())} placeholder="4242 4242 4242 4242"/></label><div className="form-row"><label>Son kullanma<input required placeholder="AA / YY"/></label><label>CVV<input required inputMode="numeric" maxLength={3} placeholder="123"/></label></div>{paymentState === 'error' && <p className="pay-error">İşlem simülasyonu başarısız. Farklı bir demo kart numarası deneyin.</p>}<button className="pay-btn" disabled={paymentState==='processing'}>{paymentState==='processing' ? 'İŞLENİYOR…' : `${money(subtotal)} · ÖDEME YAP`}</button></form></section><aside><h3>Sipariş özeti</h3>{cart.map(item=><div className="order-item" key={item.id}><div className="cart-thumb" style={{backgroundPosition:item.position}}/><span>{item.name}<small>{item.quantity} adet</small></span><strong>{money(item.price*item.quantity)}</strong></div>)}<div className="order-total"><span>Toplam</span><strong>{money(subtotal)}</strong></div><p>🔒 Kart bilgileriniz kaydedilmez.</p></aside></div>}
+        {paymentState === 'success' ? <div className="result"><span>✓</span><p className="eyebrow">SİPARİŞİNİZ ALINDI</p><h2>Teşekkürler.</h2><p>OLV-{Math.floor(100000+Math.random()*899999)} numaralı demo siparişiniz başarıyla oluşturuldu.</p><button onClick={() => {setCart([]);closeCheckout()}}>ALIŞVERİŞE DÖN</button></div> : <div className="checkout-grid"><section><a className="checkout-logo">OLIVA <small>SCARF</small></a><p className="demo-note">DEMO ÖDEME · GERÇEK TAHSİLAT YAPILMAZ</p><form onSubmit={pay}><h2>Teslimat bilgileri</h2><div className="form-row"><label>Ad<input required placeholder="Adınız"/></label><label>Soyad<input required placeholder="Soyadınız"/></label></div><label>E-posta<input type="email" required placeholder="ornek@email.com"/></label><label>Adres<textarea required placeholder="Teslimat adresiniz"/></label><h2>Ödeme</h2><label>Kart üzerindeki isim<input required placeholder="AD SOYAD"/></label><label>Kart numarası<input required inputMode="numeric" maxLength={19} value={cardNumber} onChange={e=>setCardNumber(e.target.value.replace(/\D/g,'').replace(/(.{4})/g,'$1 ').trim())} placeholder="4242 4242 4242 4242"/></label><div className="form-row"><label>Son kullanma<input required placeholder="AA / YY"/></label><label>CVV<input required inputMode="numeric" maxLength={3} placeholder="123"/></label></div>{paymentState === 'error' && <p className="pay-error">İşlem simülasyonu başarısız. Farklı bir demo kart numarası deneyin.</p>}<button className="pay-btn" disabled={paymentState==='processing'}>{paymentState==='processing' ? 'İŞLENİYOR…' : `${money(subtotal)} · ÖDEME YAP`}</button></form></section><aside><h3>Sipariş özeti</h3>{cart.map(item=><div className="order-item" key={item.id}><div className="cart-thumb" style={{backgroundPosition:item.position, backgroundColor:item.tint, backgroundBlendMode:'multiply'}}/><span>{item.name}<small>{item.quantity} adet</small></span><strong>{money(item.price*item.quantity)}</strong></div>)}<div className="order-total"><span>Toplam</span><strong>{money(subtotal)}</strong></div><p>🔒 Kart bilgileriniz kaydedilmez.</p></aside></div>}
       </div>}
     </main>
   );
